@@ -6,6 +6,7 @@ import { clsx } from "clsx";
 import { createOrder } from "./actions";
 import { createClient } from "@/lib/supabase/client";
 import { uploadEcuFile } from "@/lib/upload";
+import { SupportStatus } from "@/components/SupportStatus";
 
 const METODOS_LEITURA = ["OBD", "BENCH", "BOOT", "JTAG", "OUTRO"];
 
@@ -42,7 +43,7 @@ export function NovoPedidoForm({
   const adicionais = useMemo(() => services.filter((s) => s.category === "optional"), [services]);
   const emissoes = useMemo(() => services.filter((s) => s.category === "emissions"), [services]);
 
-  const [stage, setStage] = useState<string>(stages[0]?.code ?? "");
+  const [stage, setStage] = useState<string>("");
   const [opcionais, setOpcionais] = useState<string[]>([]);
   const [emissoesLiberado, setEmissoesLiberado] = useState(false);
   const [euroStandard, setEuroStandard] = useState<"euro5" | "euro6" | "">("");
@@ -398,6 +399,14 @@ export function NovoPedidoForm({
               arquivo, e ficará visível no seu pedido.
             </p>
           </div>
+
+          <div className="mt-3 flex items-center justify-between rounded-[8px] border border-base-700 bg-base-800 p-3">
+            <span className="text-[11px] text-ink-500">Prazo de devolução: até 2 horas*</span>
+            <SupportStatus />
+          </div>
+          <p className="mt-1.5 text-[10.5px] leading-relaxed text-ink-500">
+            *Em horário de atendimento. Fora dele, o prazo começa a contar na volta do expediente.
+          </p>
         </div>
 
         <button

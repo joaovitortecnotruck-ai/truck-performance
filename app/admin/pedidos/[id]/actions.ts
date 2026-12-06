@@ -148,6 +148,29 @@ export async function uploadModifiedFile(formData: FormData) {
   );
 }
 
+export async function deleteFile(formData: FormData) {
+  const orderNumber = String(formData.get("orderNumber") ?? "");
+  const orderId = String(formData.get("orderId") ?? "");
+  const fileId = String(formData.get("fileId") ?? "");
+  if (!fileId) return;
+
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { data: file } = await supabase.from("files").select("storage_path, original_name").eq("id", fileId).maybeSingle();
+  const { error } = await supabase.from("files").delete().eq("id", fileId);
+  if (error) {
+    redirect(`/admin/pedidos/${orderNumber}?error=` + encodeURIComponent(`Não foi possível excluir: ${error.message}`));
+  }
+  if (file?.storage_path) await supabase.storage.from("ecu-files").remove([file.storage_path]);
+  await logActivity(supabase, orderId, user?.id, "arquivo_excluido", { fileId, nome: file?.original_name });
+
+  revalidatePath(`/admin/pedidos/${orderNumber}`);
+  redirect(`/admin/pedidos/${orderNumber}?success=` + encodeURIComponent("Arquivo excluído."));
+}
+
 export async function grantExtraDownload(formData: FormData) {
   const orderNumber = String(formData.get("orderNumber") ?? "");
   const orderId = String(formData.get("orderId") ?? "");

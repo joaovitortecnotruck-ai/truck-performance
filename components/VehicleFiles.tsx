@@ -3,7 +3,8 @@ import { RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatOrderValue } from "@/lib/pricing";
 import { OrderStatusBadge } from "@/components/StatusBadge";
-import { grantExtraDownload } from "@/app/admin/pedidos/[id]/actions";
+import { grantExtraDownload, deleteFile } from "@/app/admin/pedidos/[id]/actions";
+import { DeleteFileButton } from "@/components/DeleteFileButton";
 
 // Histórico de arquivos do mesmo carro (placa normalizada).
 // Cliente: o RLS de vehicles/orders/files já limita aos dele; o filtro por client_id é uma segunda trava.
@@ -84,6 +85,7 @@ export async function VehicleFiles({
             </button>
           </form>
         )}
+        <DeleteFileButton action={deleteFile} orderNumber={orderNumber} orderId={orderId} fileId={f.id} />
       </div>
     ) : final ? (
       esgotado ? (
