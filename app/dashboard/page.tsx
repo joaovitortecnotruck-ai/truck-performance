@@ -3,6 +3,7 @@ import { ClipboardList, Clock, CheckCircle2, Wallet, Plus, LifeBuoy } from "luci
 import { Sidebar } from "@/components/Sidebar";
 import { Topbar } from "@/components/Topbar";
 import { StatCard } from "@/components/StatCard";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/StatusBadge";
 import { formatBRL, formatOrderValue } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
@@ -61,6 +62,8 @@ export default async function DashboardPage({
               {searchParams.error}
             </p>
           )}
+
+          <AnnouncementBanner />
 
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatCard label="Total de pedidos" value={meusPedidos.length} icon={ClipboardList} />
