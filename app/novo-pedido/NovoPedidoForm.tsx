@@ -230,37 +230,6 @@ export function NovoPedidoForm({
       ))}
 
       <div className="flex flex-col gap-6">
-        {/* Combos */}
-        <Section title="Combos">
-          <p className="mb-3 text-[12px] text-ink-500">
-            Escolha um combo para marcar automaticamente as opções abaixo. Você pode ajustar
-            qualquer seleção depois.
-          </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {COMBOS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => applyCombo(c)}
-                className={clsx(
-                  "relative flex flex-col items-start gap-1 rounded-[8px] border px-4 py-3.5 text-left transition-colors",
-                  selectedCombo === c.id
-                    ? "border-accent bg-accent/10"
-                    : "border-base-700 bg-base-800 hover:border-base-600"
-                )}
-              >
-                {c.badge && (
-                  <span className="absolute right-3 top-3 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-white">
-                    {c.badge}
-                  </span>
-                )}
-                <div className="text-sm font-medium text-ink-100">{c.nome}</div>
-                <div className="text-[12px] text-ink-500">{c.descricao}</div>
-              </button>
-            ))}
-          </div>
-        </Section>
-
         {/* ETAPA 1 — Veículo */}
         <Section title="Dados do veículo">
           <input type="hidden" name="vehicleId" value={vehicleId} />
@@ -479,6 +448,37 @@ export function NovoPedidoForm({
             />
             Declaro que as informações fornecidas correspondem ao veículo e módulo deste pedido.
           </label>
+        </Section>
+
+        {/* Combos */}
+        <Section title="Combos">
+          <p className="mb-3 text-[12px] text-ink-500">
+            Escolha um combo para marcar automaticamente as opções acima. Você pode ajustar
+            qualquer seleção depois.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {COMBOS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => applyCombo(c)}
+                className={clsx(
+                  "relative flex flex-col items-start gap-1 rounded-[8px] border px-4 py-3.5 text-left transition-colors",
+                  selectedCombo === c.id
+                    ? "border-accent bg-accent/10"
+                    : "border-base-700 bg-base-800 hover:border-base-600"
+                )}
+              >
+                {c.badge && (
+                  <span className="absolute right-3 top-3 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-white">
+                    {c.badge}
+                  </span>
+                )}
+                <div className="text-sm font-medium text-ink-100">{c.nome}</div>
+                <div className="text-[12px] text-ink-500">{c.descricao}</div>
+              </button>
+            ))}
+          </div>
         </Section>
       </div>
 
