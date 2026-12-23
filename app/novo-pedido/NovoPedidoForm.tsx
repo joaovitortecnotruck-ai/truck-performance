@@ -10,6 +10,63 @@ import { SupportStatus } from "@/components/SupportStatus";
 
 const METODOS_LEITURA = ["OBD", "BENCH", "BOOT", "JTAG", "OUTRO"];
 
+interface Combo {
+  id: string;
+  nome: string;
+  descricao: string;
+  badge?: string;
+  stage: string;
+  euroStandard?: "euro5" | "euro6";
+  opcionais: string[];
+  emissoes: string[];
+}
+
+const COMBOS: Combo[] = [
+  {
+    id: "diesel-leve",
+    nome: "Combo Diesel Leve",
+    descricao: "Potência Stage 1 com EGR e DPF. O mais pedido para camionetes e vans Euro 5.",
+    badge: "Mais pedido",
+    stage: "STAGE1",
+    euroStandard: "euro5",
+    opcionais: [],
+    emissoes: ["EGR_OFF", "DPF_OFF"],
+  },
+  {
+    id: "diesel-completo-euro6",
+    nome: "Combo Diesel Completo Euro 6",
+    descricao: "Stage 1 com EGR, DPF e SCR/Arla para veículos Euro 6.",
+    stage: "STAGE1",
+    euroStandard: "euro6",
+    opcionais: [],
+    emissoes: ["EGR_OFF", "DPF_OFF", "SCR_OFF_EURO6"],
+  },
+  {
+    id: "potencia-som",
+    nome: "Combo Potência + Som",
+    descricao: "Stage 2 com hardcut e pops. Para quem quer potência e barulho.",
+    stage: "STAGE2",
+    opcionais: ["HARDCUT", "POPS"],
+    emissoes: [],
+  },
+  {
+    id: "diesel-forte",
+    nome: "Combo Diesel Forte",
+    descricao: "Stage 2 diesel com EGR, DPF e hard smoke.",
+    stage: "STAGE2",
+    opcionais: ["HARDSMOKE"],
+    emissoes: ["EGR_OFF", "DPF_OFF"],
+  },
+  {
+    id: "so-sistemas",
+    nome: "Combo Só Sistemas",
+    descricao: "Somente EGR e DPF, sem alteração de potência.",
+    stage: "",
+    opcionais: [],
+    emissoes: ["EGR_OFF", "DPF_OFF"],
+  },
+];
+
 export interface ServiceRow {
   code: string;
   name: string;
@@ -51,6 +108,10 @@ export function NovoPedidoForm({
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [declaracao, setDeclaracao] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [selectedCombo, setSelectedCombo] = useState<string | null>(null);
+  const [destacarAceite, setDestacarAceite] = useState(false);
+  const aceiteRef = useRef<HTMLDivElement>(null);
 
   const [vehicleId, setVehicleId] = useState("");
   const [veiculo, setVeiculo] = useState(VEICULO_VAZIO);
@@ -99,23 +160,42 @@ export function NovoPedidoForm({
         return true;
       })
     );
+    setSelectedCombo(null);
   }
 
   const stageAtual = services.find((s) => s.code === stage);
   const todosOpcionais = [...opcionais, ...emissoesOpcionais];
+  const comboAtual = COMBOS.find((c) => c.id === selectedCombo);
 
   function toggleOpcional(id: string) {
     setOpcionais((prev) => (prev.includes(id) ? prev.filter((o) => o !== id) : [...prev, id]));
+    setSelectedCombo(null);
   }
 
   function toggleEmissao(id: string) {
     if (!emissoesLiberado) return;
     setEmissoesOpcionais((prev) => (prev.includes(id) ? prev.filter((o) => o !== id) : [...prev, id]));
+    setSelectedCombo(null);
+  }
+
+  function applyCombo(combo: Combo) {
+    if (combo.emissoes.length > 0 && !emissoesLiberado) {
+      aceiteRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setDestacarAceite(true);
+      setTimeout(() => setDestacarAceite(false), 2000);
+      return;
+    }
+    setStage(combo.stage);
+    setOpcionais(combo.opcionais);
+    if (combo.euroStandard) setEuroStandard(combo.euroStandard);
+    setEmissoesOpcionais(combo.emissoes);
+    setSelectedCombo(combo.id);
   }
 
   const [enviando, startEnvio] = useTransition();
   const [erroEnvio, setErroEnvio] = useState("");
-  const podeEnviar = arquivo !== null && declaracao && stage !== "" && !enviando;
+  const podeEnviar =
+    arquivo !== null && declaracao && (stage !== "" || todosOpcionais.length > 0) && !enviando;
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -150,6 +230,37 @@ export function NovoPedidoForm({
       ))}
 
       <div className="flex flex-col gap-6">
+        {/* Combos */}
+        <Section title="Combos">
+          <p className="mb-3 text-[12px] text-ink-500">
+            Escolha um combo para marcar automaticamente as opções abaixo. Você pode ajustar
+            qualquer seleção depois.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {COMBOS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => applyCombo(c)}
+                className={clsx(
+                  "relative flex flex-col items-start gap-1 rounded-[8px] border px-4 py-3.5 text-left transition-colors",
+                  selectedCombo === c.id
+                    ? "border-accent bg-accent/10"
+                    : "border-base-700 bg-base-800 hover:border-base-600"
+                )}
+              >
+                {c.badge && (
+                  <span className="absolute right-3 top-3 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-white">
+                    {c.badge}
+                  </span>
+                )}
+                <div className="text-sm font-medium text-ink-100">{c.nome}</div>
+                <div className="text-[12px] text-ink-500">{c.descricao}</div>
+              </button>
+            ))}
+          </div>
+        </Section>
+
         {/* ETAPA 1 — Veículo */}
         <Section title="Dados do veículo">
           <input type="hidden" name="vehicleId" value={vehicleId} />
@@ -202,7 +313,10 @@ export function NovoPedidoForm({
               <button
                 key={s.code}
                 type="button"
-                onClick={() => setStage(s.code)}
+                onClick={() => {
+                  setStage(s.code);
+                  setSelectedCombo(null);
+                }}
                 className={clsx(
                   "flex items-start gap-3 rounded-[8px] border px-4 py-3.5 text-left transition-colors",
                   stage === s.code
@@ -244,7 +358,10 @@ export function NovoPedidoForm({
 
         {/* ETAPA 4 — Sistemas de emissões */}
         <Section title="Sistemas de emissões (EGR / DPF / SCR / ARLA)">
-          <div className="flex items-start gap-3 rounded-[8px] border border-warn/30 bg-warn/10 p-4">
+          <div
+            ref={aceiteRef}
+            className="flex items-start gap-3 rounded-[8px] border border-warn/30 bg-warn/10 p-4"
+          >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
             <div className="text-[12.5px] leading-relaxed text-ink-300">
               <span className="font-semibold text-warn">Atenção: </span>
@@ -253,7 +370,12 @@ export function NovoPedidoForm({
               públicas. Os serviços desta área são destinados exclusivamente a aplicações
               permitidas — competição, desenvolvimento, testes, exportação ou uso fora de vias
               públicas, conforme legislação aplicável.
-              <label className="mt-3 flex items-start gap-2 text-[12.5px] text-ink-300">
+              <label
+                className={clsx(
+                  "mt-3 flex items-start gap-2 rounded-[6px] text-[12.5px] text-ink-300 transition-shadow",
+                  destacarAceite && "ring-2 ring-warn"
+                )}
+              >
                 <input
                   type="checkbox"
                   checked={emissoesLiberado}
@@ -366,6 +488,12 @@ export function NovoPedidoForm({
           <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-accent">
             Resumo do pedido
           </h3>
+
+          {comboAtual && (
+            <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-medium text-accent">
+              {comboAtual.nome}
+            </div>
+          )}
 
           <div className="mt-4 flex items-center justify-between text-sm">
             <span className="text-ink-500">Serviço principal</span>

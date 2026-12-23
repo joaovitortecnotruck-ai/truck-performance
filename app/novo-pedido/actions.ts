@@ -34,10 +34,12 @@ export async function createOrder(formData: FormData) {
   const arquivoSha256 = String(formData.get("arquivoSha256") ?? "");
   const vehicleId = String(formData.get("vehicleId") ?? "").trim();
 
-  if (!marca || !modelo || !placa || !stageCode) {
+  const codigosServico = [stageCode, ...opcionaisCodes].filter(Boolean);
+
+  if (!marca || !modelo || !placa || codigosServico.length === 0) {
     redirect(
       "/novo-pedido?error=" +
-        encodeURIComponent("Preencha os dados obrigatórios do veículo e escolha um serviço.")
+        encodeURIComponent("Preencha os dados obrigatórios do veículo e escolha pelo menos um serviço.")
     );
   }
   if (!declaracao) {
@@ -47,7 +49,6 @@ export async function createOrder(formData: FormData) {
     redirect("/novo-pedido?error=" + encodeURIComponent("Anexe o arquivo original."));
   }
 
-  const codigosServico = [stageCode, ...opcionaisCodes];
   const { data: servicos, error: servicosError } = await supabase
     .from("services")
     .select("code, name, category, price")
@@ -58,8 +59,8 @@ export async function createOrder(formData: FormData) {
     redirect("/novo-pedido?error=" + encodeURIComponent("Não foi possível validar os serviços selecionados."));
   }
 
-  const stageServico = servicos!.find((s) => s.code === stageCode);
-  if (!stageServico) {
+  const stageServico = stageCode ? servicos!.find((s) => s.code === stageCode) : null;
+  if (stageCode && !stageServico) {
     redirect("/novo-pedido?error=" + encodeURIComponent("Serviço principal inválido."));
   }
 
@@ -91,8 +92,8 @@ export async function createOrder(formData: FormData) {
   }
 
   const outrosServicos = servicos!.filter((s) => s.code !== stageCode).map((s) => s.name);
-  const requestedService =
-    [stageServico!.name, ...outrosServicos].join(" + ") + (descricaoServico ? ` — ${descricaoServico}` : "");
+  const nomesServicos = stageServico ? [stageServico.name, ...outrosServicos] : outrosServicos;
+  const requestedService = nomesServicos.join(" + ") + (descricaoServico ? ` — ${descricaoServico}` : "");
 
   const { data: order, error: orderError } = await supabase
     .from("orders")
