@@ -452,9 +452,14 @@ export function NovoPedidoForm({
 
         {/* Combos */}
         <Section title="Combos">
-          <p className="mb-3 text-[12px] text-ink-500">
+          <p className="mb-2 text-[12px] text-ink-500">
             Escolha um combo para marcar automaticamente as opções acima. Você pode ajustar
             qualquer seleção depois.
+          </p>
+          <p className="mb-3 flex items-start gap-1.5 text-[12px] text-warn">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            Combos com EGR, DPF ou SCR/Arla só são aplicados depois que você marcar a caixinha
+            "Li e estou de acordo" no aviso de emissões acima.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {COMBOS.map((c) => (
