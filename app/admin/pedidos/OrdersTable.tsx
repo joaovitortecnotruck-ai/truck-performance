@@ -3,7 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, Pencil, Trash2 } from "lucide-react";
-import { OrderStatusBadge, ORDER_STATUS_OPTIONS, PaymentStatusBadge } from "@/components/StatusBadge";
+import {
+  OrderStatusBadge,
+  ORDER_STATUS_OPTIONS,
+  PaymentStatusBadge,
+  PAYMENT_STATUS_OPTIONS,
+} from "@/components/StatusBadge";
 import { formatOrderValue } from "@/lib/pricing";
 import { deleteOrder } from "./actions";
 
@@ -27,6 +32,12 @@ function one<T>(v: T | T[] | null): T | null {
 export function OrdersTable({ pedidos }: { pedidos: PedidoRow[] }) {
   const [busca, setBusca] = useState("");
   const [status, setStatus] = useState<string>("todos");
+  const [pagamento, setPagamento] = useState<string>("todos");
+
+  const PAGAMENTO_ALIASES: Record<string, string[]> = {
+    pending: ["pending", "pendente"],
+    paid: ["paid", "pago"],
+  };
 
   const filtrados = useMemo(() => {
     return pedidos.filter((p) => {
@@ -38,9 +49,11 @@ export function OrdersTable({ pedidos }: { pedidos: PedidoRow[] }) {
         (veiculo?.plate ?? "").toLowerCase().includes(termo) ||
         `${veiculo?.brand ?? ""} ${veiculo?.model ?? ""}`.toLowerCase().includes(termo);
       const bateStatus = status === "todos" || p.status === status;
-      return bateBusca && bateStatus;
+      const batePagamento =
+        pagamento === "todos" || (PAGAMENTO_ALIASES[pagamento] ?? [pagamento]).includes(p.payment_status);
+      return bateBusca && bateStatus && batePagamento;
     });
-  }, [pedidos, busca, status]);
+  }, [pedidos, busca, status, pagamento]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -62,6 +75,19 @@ export function OrdersTable({ pedidos }: { pedidos: PedidoRow[] }) {
         >
           <option value="todos">Todos os status</option>
           {ORDER_STATUS_OPTIONS.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={pagamento}
+          onChange={(e) => setPagamento(e.target.value)}
+          className="h-10 rounded-[8px] border border-base-700 bg-base-900 px-3 text-sm text-ink-300"
+        >
+          <option value="todos">Todos os pagamentos</option>
+          {PAYMENT_STATUS_OPTIONS.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}
             </option>
