@@ -23,20 +23,23 @@ export default async function ClientesPage() {
       .from("profiles")
       .select("id, name, document, phone, whatsapp, city, state")
       .eq("role", "client"),
-    supabase.from("orders").select("client_id, total_price"),
+    supabase.from("orders").select("client_id, total_price, payment_status"),
   ]);
 
-  const stats = new Map<string, { pedidos: number; total: number }>();
+  const stats = new Map<string, { pedidos: number; total: number; devendo: number }>();
   for (const o of pedidos ?? []) {
-    const atual = stats.get(o.client_id) ?? { pedidos: 0, total: 0 };
+    const atual = stats.get(o.client_id) ?? { pedidos: 0, total: 0, devendo: 0 };
     atual.pedidos += 1;
     atual.total += Number(o.total_price);
+    if (o.payment_status === "pending" || o.payment_status === "pendente") {
+      atual.devendo += Number(o.total_price);
+    }
     stats.set(o.client_id, atual);
   }
 
   const linhas = (clientes ?? [])
-    .map((c) => ({ ...c, ...(stats.get(c.id) ?? { pedidos: 0, total: 0 }) }))
-    .sort((a, b) => b.pedidos - a.pedidos);
+    .map((c) => ({ ...c, ...(stats.get(c.id) ?? { pedidos: 0, total: 0, devendo: 0 }) }))
+    .sort((a, b) => b.devendo - a.devendo || b.pedidos - a.pedidos);
 
   return (
     <div className="flex min-h-screen flex-col bg-base-950 lg:flex-row">
@@ -61,6 +64,7 @@ export default async function ClientesPage() {
                     <th className="px-5 py-3 font-medium">Cidade/UF</th>
                     <th className="px-5 py-3 font-medium">Pedidos</th>
                     <th className="px-5 py-3 font-medium">Total gasto</th>
+                    <th className="px-5 py-3 font-medium">Devendo</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-base-800">
@@ -75,12 +79,23 @@ export default async function ClientesPage() {
                       </td>
                       <td className="px-5 py-3 text-ink-300">{c.pedidos}</td>
                       <td className="px-5 py-3 text-ink-100">{formatBRL(c.total)}</td>
+                      <td className="px-5 py-3">
+                        {c.devendo > 0 ? (
+                          <span className="inline-flex items-center rounded-full bg-warn/15 px-2.5 py-1 text-[11px] font-medium text-warn">
+                            {formatBRL(c.devendo)}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-full bg-ok/15 px-2.5 py-1 text-[11px] font-medium text-ok">
+                            Em dia
+                          </span>
+                        )}
+                      </td>
                     </tr>
                   ))}
 
                   {linhas.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-5 py-8 text-center text-ink-500">
+                      <td colSpan={8} className="px-5 py-8 text-center text-ink-500">
                         Nenhum cliente cadastrado ainda.
                       </td>
                     </tr>
